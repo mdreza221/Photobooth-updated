@@ -1,0 +1,57 @@
+CREATE DATABASE IF NOT EXISTS photobooth
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE photobooth;
+
+CREATE TABLE IF NOT EXISTS admins (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS templates (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  status ENUM('draft', 'active', 'archived') NOT NULL DEFAULT 'draft',
+  config JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_template_status (status)
+);
+
+CREATE TABLE IF NOT EXISTS booth_sessions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  public_id CHAR(36) NOT NULL UNIQUE,
+  name VARCHAR(255) NOT NULL DEFAULT '',
+  phone VARCHAR(50) NOT NULL DEFAULT '',
+  status ENUM('pending', 'generated', 'downloaded', 'printed') NOT NULL DEFAULT 'generated',
+  template_id BIGINT UNSIGNED NULL,
+  strip_image LONGBLOB NOT NULL,
+  strip_mime VARCHAR(80) NOT NULL DEFAULT 'image/jpeg',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_session_created (created_at),
+  CONSTRAINT fk_session_template FOREIGN KEY (template_id)
+    REFERENCES templates(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS session_photos (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  session_id BIGINT UNSIGNED NOT NULL,
+  position TINYINT UNSIGNED NOT NULL,
+  image_data LONGBLOB NOT NULL,
+  mime_type VARCHAR(80) NOT NULL DEFAULT 'image/jpeg',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_session_position (session_id, position),
+  CONSTRAINT fk_photo_session FOREIGN KEY (session_id)
+    REFERENCES booth_sessions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  setting_key VARCHAR(100) PRIMARY KEY,
+  setting_value JSON NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+

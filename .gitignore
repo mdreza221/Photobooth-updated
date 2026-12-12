@@ -1,0 +1,22 @@
+# Dependencies and build output
+/node_modules/
+/dist/
+/desktop-dist
+/android-dist
+/release
+/.desktop-test-data
+
+/desktop-app
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# macOS metadata
+.DS_Store
