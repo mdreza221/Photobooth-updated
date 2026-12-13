@@ -3,11 +3,11 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { LocalStore } = require('./storage.cjs');
-const { printStrip, printPhoneSheet, isFixedSheet } = require('./printing.cjs');
+const { printStrip, printPhoneSheet, isPhoneSheet } = require('./printing.cjs');
 const { createReceiver, localAddresses } = require('./phone-print.cjs');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'ponds', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
-const APP_NAME = "Skitto Photo Booth";
+const APP_NAME = "We For Us";
 app.setName(APP_NAME);
 const tokens = new Set();
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
@@ -54,7 +54,7 @@ else {
     });
     session.defaultSession.setPermissionCheckHandler((contents, permission, origin) => contents === mainWindow?.webContents && origin.startsWith('ponds://app') && permission === 'media');
     session.defaultSession.webRequest.onBeforeRequest((details, callback) => callback({ cancel: /^https?:/.test(details.url) }));
-    mainWindow = new BrowserWindow({ fullscreen: true, autoHideMenuBar: true, width: 1280, height: 900, minWidth: 700, minHeight: 650, backgroundColor: '#1d1242', icon: path.join(bundle, 'branding', 'skitto-app-icon.png'), title: APP_NAME, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+    mainWindow = new BrowserWindow({ fullscreen: true, autoHideMenuBar: true, width: 1280, height: 900, minWidth: 700, minHeight: 650, backgroundColor: '#131d48', icon: path.join(bundle, 'branding', 'we-for-us-app-icon.png'), title: APP_NAME, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
     let printing = false;
     let phoneReceiver;
     let configuringPhonePrint = false;
@@ -76,7 +76,7 @@ else {
           const deviceName = printers[response].name;
           const receiver = createReceiver(async bytes => {
             if (printing) throw new Error('The PC is busy printing another sheet.');
-            if (!isFixedSheet(nativeImage.createFromBuffer(bytes).getSize())) throw new Error('Invalid photo sheet dimensions.');
+            if (!isPhoneSheet(nativeImage.createFromBuffer(bytes).getSize())) throw new Error('Invalid photo sheet dimensions.');
             printing = true;
             try {
               await printPhoneSheet(mainWindow, bytes, deviceName);
@@ -100,6 +100,10 @@ else {
         dialog.showErrorBox('Phone printing', error.message);
       } finally { configuringPhonePrint = false; }
     };
+    ipcMain.handle('ponds:phone-print', async event => {
+      if (event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame || event.senderFrame.url !== 'ponds://app/') throw new Error('Invalid phone printing request');
+      await showPhonePrint();
+    });
     ipcMain.handle('ponds:print-strip', async (event, image) => {
       if (event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame || !event.senderFrame.url.startsWith('ponds://app/')) throw new Error('Invalid print request');
       if (printing) throw new Error('A print dialog is already open');

@@ -9,7 +9,7 @@ public final class VerifyBoothAssets {
     public static void main(String[] args) throws Exception {
         try (BoothAssets apk = new BoothAssets(args[0]); InputStream entry = apk.open("index.html")) {
             String html = new String(entry.readAllBytes(), StandardCharsets.UTF_8);
-            if (!html.contains("Skitto Photo Booth")) throw new IllegalStateException("Incorrect booth entry page");
+            if (!html.contains("We For Us")) throw new IllegalStateException("Incorrect booth entry page");
             Matcher references = Pattern.compile("(?:src|href)=\"/(assets/[^\"]+)\"").matcher(html);
             int count = 0;
             while (references.find()) {
@@ -17,10 +17,9 @@ public final class VerifyBoothAssets {
                 count++;
             }
             if (count < 2) throw new IllegalStateException("Missing script or stylesheet reference");
-            checkFile(apk, "templates/skitto-yellow.png");
-            checkFile(apk, "templates/skitto-purple.png");
-            checkFile(apk, "templates/skitto-4r-bordered.png");
-            checkFile(apk, "branding/skitto-contours.png");
+            checkFile(apk, "templates/we-for-us-2r-sheet.png");
+            checkFile(apk, "templates/we-for-us-4r.png");
+            checkFile(apk, "branding/we-for-us-app-icon.png");
             System.out.println("Verified bundled startup files using the app's APK loader.");
         }
     }

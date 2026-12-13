@@ -1,7 +1,7 @@
 {
-  "name": "skitto-photo-booth",
+  "name": "we-for-us",
   "private": true,
-  "version": "1.0.15",
+  "version": "1.0.21",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -96,12 +96,12 @@
       "vite": "6.3.5"
     }
   },
-  "description": "Offline Skitto Photo Booth with automatic local photo storage",
-  "author": "Skitto Photo Booth",
+  "description": "Offline We For Us photo booth with automatic local photo storage",
+  "author": "We For Us",
   "main": "electron/main.cjs",
   "build": {
     "appId": "com.skitto.photobooth",
-    "productName": "Skitto Photo Booth",
+    "productName": "We For Us",
     "directories": {
       "output": "release"
     },
@@ -123,9 +123,9 @@
           ]
         }
       ],
-      "artifactName": "Skitto-Photo-Booth-${version}-Windows.exe",
+      "artifactName": "We-For-Us-${version}-Windows.exe",
       "signAndEditExecutable": true,
-      "icon": "build/skitto.ico",
+      "icon": "build/we-for-us.ico",
       "signExecutable": false
     },
     "portable": {

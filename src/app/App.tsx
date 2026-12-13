@@ -9,13 +9,17 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
-import { androidBooth, api, IS_DESKTOP, type ApiSession } from "./api";
+import { androidBooth, api, desktopBooth, IS_DESKTOP, type ApiSession } from "./api";
 import { loadBoothTemplate, saveBoothTemplate, validateTemplate, type BoothTemplate, type PhotoWindow } from "./template-store";
 
 // ─── Global CSS Animations ────────────────────────────────────────────────────
 
 const FIXED_BUILD = import.meta.env.VITE_FIXED_BUILD === "true";
 const EVENT_ARTWORK = "/templates/we-for-us-4r.png";
+const EVENT_NAVY = "#131d48";
+const EVENT_CYAN = "#2da8d3";
+const EVENT_YELLOW = "#fff000";
+const BOTANICAL_TEXTURE = `url("${EVENT_ARTWORK}") left bottom / max(180%, 335dvh) auto no-repeat`;
 const STYLES = `
   #photo-strip-print { display: none; }
   @media print {
@@ -84,7 +88,7 @@ const STYLES = `
     border: 1px solid rgba(255, 255, 255, 0.16);
   }
   .btn-grad {
-    background: linear-gradient(112deg, #73d7f5, #33b4df 70%, #2aa6d1);
+    background: linear-gradient(112deg, #6dd4ee, ${EVENT_CYAN});
     color: #101a3b;
     border: 1px solid #7bd9f4;
     transition: filter 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
@@ -118,7 +122,7 @@ const STYLES = `
   }
   .frame-choice {
     border: 1px solid rgba(126, 213, 242, 0.27);
-    background: linear-gradient(160deg, rgba(33, 54, 104, 0.94), rgba(12, 21, 53, 0.94));
+    background: linear-gradient(160deg, rgba(42, 53, 104, 0.94), rgba(19, 29, 72, 0.94));
     transition: border-color 180ms ease, box-shadow 180ms ease;
   }
   .frame-choice:hover:not(:disabled), .frame-choice:focus-visible {
@@ -136,7 +140,7 @@ const STYLES = `
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    background: #131d46;
+    background: ${EVENT_NAVY};
   }
   .booth-backdrop::before, .booth-backdrop::after {
     content: "";
@@ -144,7 +148,7 @@ const STYLES = `
     inset: -9%;
   }
   .booth-backdrop::before {
-    background: url("${EVENT_ARTWORK}") left bottom / max(165%, 365dvh) auto no-repeat;
+    background: ${BOTANICAL_TEXTURE};
     animation: contour-drift 24s ease-in-out infinite alternate;
   }
   .booth-backdrop::after {
@@ -171,7 +175,7 @@ const STYLES = `
   ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 2px; }
 `;
 
-const BG = `linear-gradient(#0d163948, #0d1639c0), url("${EVENT_ARTWORK}") left bottom / max(165%, 320dvh) auto no-repeat #131d46`;
+const BG = `linear-gradient(#131d4838, #0c1436bc), ${BOTANICAL_TEXTURE} ${EVENT_NAVY}`;
 
 function EventLogo({ className }: { className: string }) {
   return <div role="img" aria-label="We For Us, Season 2" className={className} style={{
@@ -215,20 +219,27 @@ const PHOTO_WINDOWS = [47, 258, 469].map(y => ({ x: 29 / 289 * 600, y: y / 865 *
 const EVENT_FRAMES: BoothTemplate[] = [
   {
     name: "2R · Three-photo strip",
-    image: "/templates/we-for-us-2r.png",
+    image: "/templates/we-for-us-2r-sheet.png",
+    width: 1200,
+    // The two columns use the same three captures in order.
     windows: [
-      { x: 41, y: 57, width: 518, height: 442 },
-      { x: 41, y: 536, width: 518, height: 441 },
-      { x: 41, y: 1014, width: 518, height: 441 },
+      { x: 55, y: 93, width: 500, height: 425 },
+      { x: 55, y: 553, width: 500, height: 426 },
+      { x: 55, y: 1014, width: 500, height: 425 },
+      { x: 647, y: 92, width: 500, height: 425 },
+      { x: 647, y: 552, width: 500, height: 426 },
+      { x: 647, y: 1013, width: 500, height: 426 },
     ],
   },
   {
     name: "4R · Single portrait",
     image: EVENT_ARTWORK,
     width: 1200,
-    windows: [{ x: 48, y: 121, width: 1104, height: 1242 }],
+    windows: [{ x: 49 / 1201 * 1200, y: 121, width: 1103 / 1201 * 1200, height: 1241 }],
   },
 ];
+
+const captureCount = (frame: BoothTemplate) => Math.min(frame.windows.length, 3);
 
 const FIXED_SHEET_FRAME: BoothTemplate = {
   name: "Skitto Yellow and Purple",
@@ -271,7 +282,7 @@ function makeDefaultTemplate(name = EVENT_FRAMES[0].name, artwork = EVENT_FRAMES
     name,
     status: "draft",
     updated: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-    bg: { type: "solid", color1: "#182450", color2: "#fff000" },
+    bg: { type: "solid", color1: EVENT_NAVY, color2: EVENT_YELLOW },
     campaignLogo: { url: null, x: 150, y: 30, size: 200, opacity: 1, enabled: true },
     sponsorLogo: { url: null, x: 350, y: 1720, size: 150, opacity: 0.8, enabled: true },
     frames: [{ ...defaultFrame }, { ...defaultFrame }, { ...defaultFrame }],
@@ -307,7 +318,7 @@ async function buildStrip(photos: string[], template: BoothTemplate): Promise<st
   ctx.scale(canvas.width / artworkWidth, canvas.height / artworkHeight);
   ctx.drawImage(artwork, 0, 0, artworkWidth, artworkHeight);
   frame.windows.forEach((opening, index) => {
-    const image = images[index % 3];
+    const image = images[index % images.length];
     if (!image) return;
     const scale = Math.max(opening.width / image.width, opening.height / image.height);
     const width = image.width * scale, height = image.height * scale;
@@ -326,7 +337,7 @@ function Toggle({ defaultOn = false, onChange }: { defaultOn?: boolean; onChange
     <button
       onClick={() => { const next = !on; setOn(next); onChange?.(next); }}
       className={`relative w-12 h-6 rounded-full transition-all duration-300 flex-shrink-0 ${
-        on ? "bg-rose-500" : "bg-white/15"
+        on ? "bg-cyan-400" : "bg-white/15"
       }`}
     >
       <div
@@ -376,7 +387,7 @@ const POSES = [
 
 type CaptureMode = "auto" | "manual";
 
-function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, captureMode, onCaptureModeChange, template, onTemplateChange }: { onStart: () => void; onStartCustom: (frame: BoothTemplate) => void; requesting?: boolean; error?: string | null; captureMode: CaptureMode; onCaptureModeChange: (mode: CaptureMode) => void; template: BoothTemplate | null; onTemplateChange: (template: BoothTemplate | null) => void }) {
+function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, captureMode, onCaptureModeChange, mirrorPhotos, onMirrorPhotosChange, template, onTemplateChange }: { onStart: () => void; onStartCustom: (frame: BoothTemplate) => void; requesting?: boolean; error?: string | null; captureMode: CaptureMode; onCaptureModeChange: (mode: CaptureMode) => void; mirrorPhotos: boolean; onMirrorPhotosChange: (enabled: boolean) => void; template: BoothTemplate | null; onTemplateChange: (template: BoothTemplate | null) => void }) {
   const [draft, setDraft] = useState<BoothTemplate | null>(null);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [templateBusy, setTemplateBusy] = useState(false);
@@ -435,8 +446,15 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
                 </label>
               ))}
             </div>
-            <p className="mt-2 text-white/75 text-xs">{captureMode === "auto" ? "All three photos are taken automatically with a 3-second countdown each." : "Tap the camera button to start each photo's 3-second countdown."}</p>
+            <p className="mt-2 text-white/75 text-xs">{captureMode === "auto" ? "Each photo is taken automatically after a 3-second countdown." : "Tap the camera button to start each photo's 3-second countdown."}</p>
           </fieldset>
+          <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl glass px-3 py-3 text-sm text-white">
+            <span>
+              <span className="block font-semibold">Mirror photos</span>
+              <span className="mt-1 block text-xs text-white/75">Flip the preview and captured photos horizontally.</span>
+            </span>
+            <input type="checkbox" checked={mirrorPhotos} disabled={requesting} onChange={event => onMirrorPhotosChange(event.target.checked)} className="size-5 shrink-0 accent-cyan-400" />
+          </label>
           {!FIXED_BUILD && <fieldset disabled={requesting || templateBusy} className="mt-5 border-t border-white/20 pt-4 text-white">
             <legend className="font-semibold text-sm pt-4">Photo template</legend>
             <p className="text-xs text-white/75 mb-3 break-all">{template?.name || "We For Us frames"}</p>
@@ -482,10 +500,10 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
           ) : (
             <>
               <div className="relative z-10 -rotate-12 shadow-2xl lg:scale-125">
-                <StripPreview config={previewConfig(EVENT_FRAMES[1])} scale={0.112} />
+                <StripPreview config={previewConfig(EVENT_FRAMES[1])} scale={0.09} />
               </div>
               <div className="rotate-8 -translate-y-3 shadow-2xl lg:scale-125">
-                <StripPreview config={previewConfig(EVENT_FRAMES[0])} scale={0.15} />
+                <StripPreview config={previewConfig(EVENT_FRAMES[0])} scale={0.09} />
               </div>
             </>
           )}
@@ -496,7 +514,7 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
           <EventLogo className="mb-5 w-24 md:w-28" />
 
           <h1 className="booth-heading mb-4 text-5xl leading-[0.98] text-[#f1faff] md:text-6xl lg:text-7xl">
-            Capture the <span className="block text-[#36b4df]">moment.</span>
+            Capture the <span className="block text-[#51c5e6]">moment.</span>
           </h1>
 
           <p className="mb-7 max-w-xs text-sm leading-relaxed text-[#d9e9f8]">
@@ -515,6 +533,15 @@ function WelcomeScreen({ onStart, onStartCustom, requesting = false, error, capt
             <ArrowRight size={18} aria-hidden="true" />
           </button>
 
+          {desktopBooth?.showPhonePrint && (
+            <button
+              type="button"
+              onClick={() => void desktopBooth.showPhonePrint?.()}
+              className="glass mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white hover:bg-white/15"
+            >
+              <Printer size={16} aria-hidden="true" /> Phone printing
+            </button>
+          )}
           {error && <p role="alert" className="mt-3 text-white text-sm">{error}</p>}
         </div>
       </div>
@@ -550,10 +577,11 @@ function FramePicker({ onSelect, onBack, requesting, error }: {
 }
 
 function CaptureScreen({
-  photoIndex, stream: initialStream, onCapture, captureMode, frame,
+  photoIndex, stream: initialStream, onCapture, captureMode, mirrorPhotos, frame,
 }: {
   photoIndex: number;
   captureMode: CaptureMode;
+  mirrorPhotos: boolean;
   stream: MediaStream;
   frame: BoothTemplate;
   onCapture: (dataUrl: string) => void;
@@ -623,11 +651,15 @@ function CaptureScreen({
     cvs.width = video.videoWidth || 640;
     cvs.height = video.videoHeight || 480;
     const ctx = cvs.getContext("2d")!;
+    if (mirrorPhotos) {
+      ctx.translate(cvs.width, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.drawImage(video, 0, 0);
     const photo = cvs.toDataURL("image/jpeg", 0.9);
     if (captureMode === "manual") setPhotoToReview(photo);
     else onCapture(photo);
-  }, [captureMode, onCapture]);
+  }, [captureMode, mirrorPhotos, onCapture]);
 
   const retakePhoto = () => {
     setPhotoToReview(null);
@@ -678,7 +710,7 @@ function CaptureScreen({
 
   const pose = POSES[photoIndex];
   const isFront = facingMode === "user";
-  const photoCount = FIXED_BUILD ? 3 : frame.windows.length;
+  const photoCount = captureCount(frame);
   const opening = frame.windows[photoIndex];
   const aspectRatio = opening.width / opening.height;
   const previewMaxWidth = Math.min(54, aspectRatio * 49);
@@ -718,7 +750,7 @@ function CaptureScreen({
               playsInline
               muted
               className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
-              style={{ opacity: switching ? 0.4 : 1 }}
+              style={{ opacity: switching ? 0.4 : 1, transform: mirrorPhotos ? "scaleX(-1)" : undefined }}
             />
 
             {/* Switching indicator */}
@@ -873,7 +905,7 @@ function GeneratingScreen({ photos, frame }: { photos: string[]; frame: BoothTem
             className="h-full rounded-full transition-all duration-500"
             style={{
               width: `${progress}%`,
-              background: "#fff000",
+              background: EVENT_YELLOW,
             }}
           />
         </div>
@@ -889,9 +921,9 @@ function GeneratingScreen({ photos, frame }: { photos: string[]; frame: BoothTem
 // ─── Screen 7 — Result ───────────────────────────────────────────────────────
 
 function ResultScreen({
-  stripUrl, userName, isPortrait, onDownload, onNext,
+  stripUrl, userName, isPortrait, isPrintSheet, onDownload, onNext,
 }: {
-  stripUrl: string; userName: string; isPortrait: boolean; onDownload: () => void; onNext: () => void;
+  stripUrl: string; userName: string; isPortrait: boolean; isPrintSheet: boolean; onDownload: () => void; onNext: () => void;
 }) {
   const [printing, setPrinting] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
@@ -906,9 +938,8 @@ function ResultScreen({
       if (androidBooth) {
         androidBooth.printSheet(stripUrl);
       } else if (IS_DESKTOP) {
-        const desktop = (window as Window & { pondsDesktop?: { printStrip: (image: string) => Promise<{ printed: boolean }> } }).pondsDesktop;
-        if (!desktop) throw new Error("Please use the updated desktop app to print.");
-        await desktop.printStrip(stripUrl);
+        if (!desktopBooth) throw new Error("Please use the updated desktop app to print.");
+        await desktopBooth.printStrip(stripUrl);
       } else {
         await Promise.all(Array.from(document.querySelectorAll<HTMLImageElement>("#photo-strip-print img"), image => image.decode()));
         window.print();
@@ -935,8 +966,8 @@ function ResultScreen({
         <div className="strip-display strip-enter flex-shrink-0 p-5">
           <img
             src={stripUrl}
-            alt={isPortrait ? "Your 4R portrait" : "Your photo strip"}
-            className={`${FIXED_BUILD || isPortrait ? "w-64" : "w-36"} max-w-full`}
+            alt={isPortrait ? "Your 4R portrait" : isPrintSheet ? "Your two 2R photo strips" : "Your photo strip"}
+            className={`${FIXED_BUILD || isPrintSheet ? "w-64" : "w-36"} max-w-full`}
             style={{
               boxShadow: "0 36px 72px rgba(0,0,0,0.65), 0 0 0 3px rgba(255,255,255,0.1)",
               transform: "rotate(-2.5deg)",
@@ -948,7 +979,7 @@ function ResultScreen({
         <div className="flex flex-col gap-4 w-full max-w-xs">
 
 
-          {!FIXED_BUILD && <button
+          {!FIXED_BUILD && !androidBooth && <button
             onClick={onDownload}
             className="btn-grad py-4 rounded-2xl font-black flex items-center justify-center gap-2"
             style={{ fontFamily: "'Barlow Condensed', 'Arial Narrow', Arial" }}
@@ -978,7 +1009,7 @@ function ResultScreen({
           </button>
         </div>
       </div>
-      {createPortal(<div id="photo-strip-print"><img className={FIXED_BUILD ? "full-sheet" : isPortrait ? "event-sheet" : undefined} src={stripUrl} alt="Printable photo strip, copy 1" />{!FIXED_BUILD && !isPortrait && <img src={stripUrl} alt="Printable photo strip, copy 2" />}</div>, document.body)}
+      {createPortal(<div id="photo-strip-print"><img className={FIXED_BUILD ? "full-sheet" : isPrintSheet ? "event-sheet" : undefined} src={stripUrl} alt="Printable photo strip, copy 1" />{!FIXED_BUILD && !isPrintSheet && <img src={stripUrl} alt="Printable photo strip, copy 2" />}</div>, document.body)}
     </div>
   );
 }
@@ -1122,7 +1153,9 @@ function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS }: { config:
       )}
 
       {/* Photo frames */}
-      {config.frames.slice(0, config.photoWindows?.length ?? config.frames.length).map((frame, i) => {
+      {(config.photoWindows ?? config.frames).map((_, i) => {
+        const frame = config.frames[i % 3];
+        const photo = photos[i % 3];
         const isPolaroid = frame.shape === "polaroid";
         const window = config.backgroundImage ? (config.photoWindows || PHOTO_WINDOWS)[i] : { x: 48, y: 140 + i * 510, width: 504, height: 460 };
         const fx = window.x * scale, fy = window.y * scale;
@@ -1138,7 +1171,7 @@ function StripPreview({ config, scale = 0.3, photos = SAMPLE_PHOTOS }: { config:
             overflow: "hidden",
             border: !isPolaroid ? `${frame.borderWidth * scale}px solid ${frame.borderColor}` : `${2 * scale}px solid white`,
           }}>
-            {photos[i] && <img src={photos[i]} alt="" style={{ width: "100%", height: photoH, objectFit: "cover", display: "block" }} />}
+            {photo && <img src={photo} alt="" style={{ width: "100%", height: photoH, objectFit: "cover", display: "block" }} />}
             {isPolaroid && (
               <div style={{
                 height: fh - photoH, display: "flex", alignItems: "center", justifyContent: "center",
@@ -1245,7 +1278,7 @@ function TemplateEditor({
       : "bg-amber-500/20 text-amber-400";
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "#131d46" }}>
+    <div className="min-h-screen flex flex-col" style={{ background: EVENT_NAVY }}>
       {/* Top bar */}
       <div
         className="flex items-center gap-3 px-5 py-3.5 flex-shrink-0"
@@ -1802,7 +1835,7 @@ function AdminDashboard({
         : "bg-amber-500/18 text-amber-400";
 
   return (
-    <div className="min-h-screen flex" style={{ background: "#131d46" }}>
+    <div className="min-h-screen flex" style={{ background: EVENT_NAVY }}>
       {/* Sidebar backdrop on mobile */}
       {sidebarOpen && (
         <div
@@ -2179,6 +2212,14 @@ function BoothApp() {
     setCaptureMode(mode);
     try { localStorage.setItem("photobooth_capture_mode", mode); } catch { /* Keep the selection for this session. */ }
   };
+  const [mirrorPhotos, setMirrorPhotos] = useState(() => {
+    try { return localStorage.getItem("photobooth_mirror_photos") === "true"; }
+    catch { return false; }
+  });
+  const changeMirrorPhotos = (enabled: boolean) => {
+    setMirrorPhotos(enabled);
+    try { localStorage.setItem("photobooth_mirror_photos", String(enabled)); } catch { /* Keep the selection for this session. */ }
+  };
   const [screen, setScreen] = useState<BoothScreen>("welcome");
   const [selectedFrame, setSelectedFrame] = useState(EVENT_FRAMES[0]);
   const [photos, setPhotos] = useState<string[]>([]);
@@ -2231,7 +2272,7 @@ function BoothApp() {
   const handlePhotoCaptured = useCallback(async (dataUrl: string) => {
     const next = [...photos, dataUrl];
     setPhotos(next);
-    if (next.length === (FIXED_BUILD ? 3 : selectedFrame.windows.length)) {
+    if (next.length === captureCount(selectedFrame)) {
       await new Promise<void>((res) => setTimeout(res, 700));
       stopCamera();
       setScreen("generating");
@@ -2280,16 +2321,16 @@ function BoothApp() {
           if (FIXED_BUILD) { void startBooth(FIXED_SHEET_FRAME); return; }
           setCameraError(null);
           setScreen("frames");
-        }} onStartCustom={startBooth} requesting={requesting || templateLoading} error={cameraError || templateLoadError} captureMode={captureMode} onCaptureModeChange={changeCaptureMode} template={template} onTemplateChange={value => { setTemplate(value); setTemplateLoadError(null); }} />;
+        }} onStartCustom={startBooth} requesting={requesting || templateLoading} error={cameraError || templateLoadError} captureMode={captureMode} onCaptureModeChange={changeCaptureMode} mirrorPhotos={mirrorPhotos} onMirrorPhotosChange={changeMirrorPhotos} template={template} onTemplateChange={value => { setTemplate(value); setTemplateLoadError(null); }} />;
       case "frames":
         return <FramePicker onSelect={startBooth} onBack={resetBooth} requesting={requesting} error={cameraError} />;
       case "capture":
-        return stream && <CaptureScreen photoIndex={photoIndex} stream={stream} onCapture={handlePhotoCaptured} captureMode={captureMode} frame={selectedFrame} />;
+        return stream && <CaptureScreen photoIndex={photoIndex} stream={stream} onCapture={handlePhotoCaptured} captureMode={captureMode} mirrorPhotos={mirrorPhotos} frame={selectedFrame} />;
       case "generating":
         return <GeneratingScreen photos={photos} frame={selectedFrame} />;
       case "result":
         return stripUrl
-          ? <ResultScreen isPortrait={selectedFrame.windows.length === 1} stripUrl={stripUrl} userName="" onDownload={handleDownload} onNext={() => setScreen("thankyou")} />
+          ? <ResultScreen isPrintSheet={selectedFrame.width === 1200} isPortrait={selectedFrame.windows.length === 1} stripUrl={stripUrl} userName="" onDownload={handleDownload} onNext={() => setScreen("thankyou")} />
           : null;
       case "thankyou":
         return stripUrl ? <ThankYouScreen stripUrl={stripUrl} onReset={resetBooth} /> : null;

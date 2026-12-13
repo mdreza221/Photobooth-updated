@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
   const { version } = require('../package.json');
-  const executable = path.resolve(process.argv[2] || `release/Skitto-Photo-Booth-${version}-Windows.exe`);
+  const executable = path.resolve(process.argv[2] || `release/We-For-Us-${version}-Windows.exe`);
   const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
   const child = spawn(executable, ['--remote-debugging-port=19433', `--user-data-dir=${path.resolve('.desktop-test-data/packaged-profile')}`], { env, windowsHide: true, stdio: 'ignore' });
   child.on('error', error => { console.error(error); process.exit(1); });
@@ -33,11 +33,12 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
       await delay(200);
     }
     assert.ok(ready, 'Packaged UI and local logos/template/sample photos must load');
-    const bridge = await command('Runtime.evaluate', { expression: 'typeof window.pondsDesktop?.printStrip === "function"', returnByValue: true });
+    const bridge = await command('Runtime.evaluate', { expression: 'typeof window.pondsDesktop?.printStrip === "function" && typeof window.pondsDesktop?.showPhonePrint === "function"', returnByValue: true });
     assert.equal(bridge.result?.value, true, 'Packaged native print bridge must be available');
     const fullscreen = await command('Runtime.evaluate', { expression: 'innerWidth === screen.width && innerHeight === screen.height', returnByValue: true });
     assert.equal(fullscreen.result?.value, true, 'App must launch with a full-screen viewport');
     const screenshot = await command('Page.captureScreenshot');
+    await fs.mkdir('.desktop-test-data', { recursive: true });
     await fs.writeFile('.desktop-test-data/packaged-preview.png', Buffer.from(screenshot.data, 'base64'));
     console.log('PASS: packaged app launches full screen with bundled assets and native print bridge');
     await command('Browser.close').catch(() => {});

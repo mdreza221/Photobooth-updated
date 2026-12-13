@@ -1,4 +1,4 @@
-param([string]$Sdk = $env:ANDROID_HOME, [string]$Version = '1.0.19')
+param([string]$Sdk = $env:ANDROID_HOME, [string]$Version = '1.0.21')
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
@@ -21,15 +21,15 @@ $dex = Join-Path $stage 'dex'
 $release = Join-Path $project 'release'
 $versionParts = $Version.Split('.')
 $versionCode = [int]$versionParts[0] * 10000 + [int]$versionParts[1] * 100 + [int]$versionParts[2]
-$apk = Join-Path $release "Skitto-Photo-Booth-$Version-Android.apk"
+$apk = Join-Path $release "We-For-Us-$Version-Android.apk"
 
 Push-Location $project
 $previousFixedMode = $env:VITE_FIXED_BUILD
 try {
     New-Item -ItemType Directory -Force -Path $res, $classes, $verification, $dex, $release | Out-Null
-    $env:VITE_FIXED_BUILD = 'true'
+    $env:VITE_FIXED_BUILD = 'false'
     Invoke-BuildTool 'npm.cmd' @('exec', '--', 'vite', 'build', '--outDir', 'android-dist/assets/web')
-    Copy-Item -LiteralPath 'public/branding/skitto-app-icon.png' -Destination (Join-Path $res 'skitto.png') -Force
+    Copy-Item -LiteralPath 'public/branding/we-for-us-app-icon.png' -Destination (Join-Path $res 'we_for_us.png') -Force
 
     $resources = Join-Path $stage 'resources.zip'
     $unsigned = Join-Path $stage 'unsigned.apk'

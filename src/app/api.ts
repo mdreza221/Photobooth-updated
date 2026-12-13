@@ -1,5 +1,11 @@
 const configured = import.meta.env.VITE_API_URL as string | undefined;
 export const IS_DESKTOP = window.location.protocol === "ponds:";
+export const desktopBooth = (window as Window & {
+  pondsDesktop?: {
+    printStrip: (image: string) => Promise<{ printed: boolean }>;
+    showPhonePrint?: () => Promise<void>;
+  };
+}).pondsDesktop;
 export const androidBooth = (window as Window & {
   skittoAndroid?: {
     saveSession: (photosJson: string, strip: string) => string;

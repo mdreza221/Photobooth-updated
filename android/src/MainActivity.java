@@ -146,7 +146,7 @@ public final class MainActivity extends Activity {
             message.setBackgroundColor(Color.rgb(22, 14, 41));
             message.setTextColor(Color.WHITE);
             message.setTextSize(18);
-            message.setText("Skitto Photo Booth could not read its bundled files. Reinstall the APK and try again.");
+            message.setText("We For Us could not read its bundled files. Reinstall the APK and try again.");
             setContentView(message);
         }
     }
@@ -208,11 +208,11 @@ public final class MainActivity extends Activity {
             String id = UUID.randomUUID().toString();
             try {
                 JSONArray photos = new JSONArray(photosJson);
-                if (photos.length() != 3) return "";
+                if (photos.length() != 1 && photos.length() != 3) return "";
                 for (int i = 0; i < photos.length(); i++) {
                     savePhoto(files, "Original Photos/" + id, "photo-" + (i + 1) + ".jpg", jpeg(photos.getString(i)));
                 }
-                savePhoto(files, "Photo Strips", "Skitto-" + id + ".jpg", jpeg(sheet));
+                savePhoto(files, "Photo Strips", "We-For-Us-" + id + ".jpg", jpeg(sheet));
                 ContentValues ready = new ContentValues();
                 ready.put(MediaStore.Images.Media.IS_PENDING, 0);
                 for (Uri file : files) {
@@ -252,7 +252,7 @@ public final class MainActivity extends Activity {
     }
 
     private void findPrintPc(byte[] image) {
-        AlertDialog searching = new AlertDialog.Builder(this).setTitle("Finding your PC?")
+        AlertDialog searching = new AlertDialog.Builder(this).setTitle("Finding your PC…")
                 .setMessage("Keep Phone printing open on your Windows PC.")
                 .setNeutralButton("Enter address", (dialog, button) -> showPairing("", image))
                 .setNegativeButton("Cancel", null).show();
@@ -347,7 +347,7 @@ public final class MainActivity extends Activity {
         if (phonePrintPending) return;
         phonePrintPending = true;
         android.content.SharedPreferences pairing = getSharedPreferences("phone_print", MODE_PRIVATE);
-        Toast.makeText(this, "Sending photo sheet?", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Sending photo sheet…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 String token = pair ? sendToPc(pc, "/pair", credential, new byte[0]).trim() : credential;
@@ -418,11 +418,11 @@ public final class MainActivity extends Activity {
                 try {
                     PrintManager manager = getSystemService(PrintManager.class);
                     PrintAttributes attributes = new PrintAttributes.Builder()
-                            .setMediaSize(new PrintAttributes.MediaSize("SKITTO_4R", "6.3 × 4.3 in", 6300, 4300))
+                            .setMediaSize(new PrintAttributes.MediaSize("WE_FOR_US_4R", "4 × 6 in", 4000, 6000))
                             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                             .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
                             .build();
-                    manager.print("Skitto Photo Booth", new SheetPrinter(image), attributes);
+                    manager.print("We For Us", new SheetPrinter(image), attributes);
                 } catch (RuntimeException error) {
                     Toast.makeText(MainActivity.this, "Could not open the Android print dialog.", Toast.LENGTH_LONG).show();
                 }
@@ -433,7 +433,7 @@ public final class MainActivity extends Activity {
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
         values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-        values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Skitto Photo Booth/" + folder);
+        values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/We For Us/" + folder);
         values.put(MediaStore.Images.Media.IS_PENDING, 1);
         Uri file = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
         if (file == null) throw new IOException("Could not create photo");
@@ -454,7 +454,7 @@ public final class MainActivity extends Activity {
                 LayoutResultCallback callback, Bundle extras) {
             if (cancel.isCanceled()) { callback.onLayoutCancelled(); return; }
             attributes = next;
-            callback.onLayoutFinished(new PrintDocumentInfo.Builder("skitto-photo-sheet.pdf")
+            callback.onLayoutFinished(new PrintDocumentInfo.Builder("we-for-us-photo-sheet.pdf")
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_PHOTO).setPageCount(1).build(), !next.equals(old));
         }
 

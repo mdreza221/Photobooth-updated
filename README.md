@@ -1,21 +1,21 @@
 
-# Photobooth
+# We For Us
 
 ## Offline Android app
 
-Install `release/Skitto-Photo-Booth-1.0.19-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes the bordered Skitto sheet and Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
+Install `release/We-For-Us-1.0.21-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes the We For Us 2R strip and 4R portrait layouts, with Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
 
-The app saves the three originals and the 4.3 × 6.3-inch two-strip sheet to `Pictures/Skitto Photo Booth`.
+The app saves the original photos and the finished 4 × 6-inch sheet to `Pictures/We For Us`.
 
 ### Print from the phone through Windows
 
 1. Connect the phone and Windows PC to the same trusted Wi-Fi network or hotspot. Booth capture and transfer work without internet access.
-2. Open the Windows EXE, press **Alt** to show the menu, and select **Skitto Photo Booth > Phone printing**. Select the Windows printer and keep the booth open. If Windows Firewall prompts, allow access on the private network.
+2. Open the Windows EXE and select **Phone printing** on the welcome screen. Select the Windows printer and keep the booth open. If Windows Firewall prompts, allow access on the private network.
 3. On the finished sheet on the phone, select **Print Photo**. The phone looks for the PC. Enter the six-digit code displayed on Windows and select **Pair and print**. For later sheets, select **Print Photo → Print**. Pair again after restarting the Windows receiver.
 
 If Wi-Fi blocks discovery, enter the manual address shown under the Windows pairing code.
 
-The sheet and pairing code are sent over the local network. Successful submission means Windows queued the job. Phone jobs use the selected printer's Windows Printing preferences. Select 6.3 × 4.3-inch landscape paper and use the minimum borderless expansion if the driver offers that control. The app maps one complete strip to each half of the physical sheet. The **Android print** button remains available for a printer configured directly on the phone.
+The sheet and pairing code are sent over the local network. Successful submission means Windows queued the job. Phone jobs use the selected printer's Windows Printing preferences. Use 4 × 6-inch photo paper. The 2R layout fits two strips on the sheet, one on each half. The **Android print** button remains available for a printer configured directly on the phone.
 
 To rebuild on Windows with Node.js, a JDK, Android SDK platform 35, and build-tools 35.0.0 installed, run:
 
@@ -25,24 +25,24 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File android/package.ps1 -Sdk
 
 ## Offline Windows app
 
-Run `release/Skitto-Photo-Booth-1.0.6-Windows.exe`. This is a portable Windows x64 app;
+Run `release/We-For-Us-1.0.21-Windows.exe`. This is a portable Windows x64 app;
 no installation, server, Python, database, or internet connection is needed.
 Windows must allow camera access for desktop apps.
 
 The app opens full screen. Press **Esc** to leave full screen or **F11** to toggle it.
 Press **Alt** to access the app menu when hidden.
 
-Choose Auto or Manual using the settings icon at the top right. Click **Start Now**, then select **Skitto Yellow** or **Skitto Purple** to open the camera. In regular builds, saved custom artwork is available through **Start with custom template** in settings.
+Choose Auto or Manual using the settings icon at the top right. Click **Start Now**, then select **2R** for three shots or **4R** for one portrait. In regular builds, saved custom artwork is available through **Start with custom template** in settings.
 In Manual mode, review each shot and select **Retake** or **Use photo**.
-After the third photo, the app automatically saves in `Documents\Skitto Photo Booth`:
+After the last capture, the app automatically saves in `Documents\We For Us`:
 
 - `Photo Strips\YYYY-MM-DD\<session>.jpg`: finished strips.
-- `Original Photos\YYYY-MM-DD\<session>\`: three individual JPEGs.
+- `Original Photos\YYYY-MM-DD\<session>\`: the individual JPEGs.
 - `Sessions\YYYY-MM-DD\<session>\session.json`: session details.
 
 Photos saved by earlier Pond's builds remain in their original folder.
 
-Use **Skitto Photo Booth > Open saved photos folder** in the app menu to find the actual
+Use **We For Us > Open saved photos folder** in the app menu to find the actual
 folder (including PCs with a redirected Documents folder). The app stores its
 gallery index, templates, and settings locally in `index.json` in that folder.
 Keep this folder when moving or replacing the EXE. Copying the EXE alone does not
@@ -50,7 +50,7 @@ copy photos. Deleting a session from the gallery preserves the captured files.
 Photos save automatically without a confirmation card on the result page.
 
 The local admin uses the existing login `admin@photobooth.app` / `admin123`.
-It is accessible from **Skitto Photo Booth > Admin** and is not a remote server.
+It is accessible from **We For Us > Admin** and is not a remote server.
 
 To rebuild from source (internet is required for initial dependency downloads):
 
@@ -59,7 +59,7 @@ npm.cmd install
 npm.cmd run desktop:package
 ```
 
-Output: `release/Skitto-Photo-Booth-1.0.6-Windows.exe`.
+Output: `release/We-For-Us-1.0.21-Windows.exe`.
 Run `npm.cmd run test:desktop` for file persistence tests and
 `npm.cmd run test:desktop:smoke` for offline UI and simulated-camera tests.
 The latter stores test captures separately in `.desktop-test-data`.

@@ -6,6 +6,14 @@ function isFixedSheet({ width, height }) {
   return (width === 1280 && height === 1875) || (width === 1290 && height === 1890);
 }
 
+function isEventSheet({ width, height }) {
+  return width === 1200 && height === 1800;
+}
+
+function isPhoneSheet(size) {
+  return isEventSheet(size) || isFixedSheet(size);
+}
+
 const PRINT_OPTIONS = {
   silent: false,
   printBackground: true,
@@ -21,7 +29,7 @@ async function createStripWindow(parent, image) {
     throw new Error('Invalid photo strip');
   }
   const size = nativeImage.createFromDataURL(image).getSize();
-  const portraitSheet = size.width === 1200 && size.height === 1800;
+  const portraitSheet = isEventSheet(size);
   const fullSheet = !portraitSheet && size.width / size.height > 0.5;
   const paperWidth = fullSheet ? '6.3in' : '4in';
   const paperHeight = fullSheet ? '4.3in' : '6in';
@@ -68,7 +76,16 @@ try {
         throw 'The selected Windows printer is unavailable.'
     }
     $document.DefaultPageSettings = $document.PrinterSettings.DefaultPageSettings
-    $document.DocumentName = 'Skitto Photo Booth'
+    $document.DocumentName = 'We For Us'
+    if ($image.Width -eq 1200 -and $image.Height -eq 1800) {
+        $photoPaper = $document.PrinterSettings.PaperSizes | Where-Object {
+            ($_.Width -eq 400 -and $_.Height -eq 600) -or ($_.Width -eq 600 -and $_.Height -eq 400)
+        } | Select-Object -First 1
+        if ($photoPaper) {
+            $document.DefaultPageSettings.PaperSize = $photoPaper
+            $document.DefaultPageSettings.Landscape = ($photoPaper.Width -gt $photoPaper.Height)
+        }
+    }
     $document.PrintController = [Drawing.Printing.StandardPrintController]::new()
     $document.add_PrintPage({
         param($sender, $page)
@@ -121,4 +138,4 @@ async function printPhoneSheet(parent, bytes, deviceName) {
   });
 }
 
-module.exports = { printStrip, printPhoneSheet, createStripWindow, isFixedSheet, PRINT_OPTIONS };
+module.exports = { printStrip, printPhoneSheet, createStripWindow, isFixedSheet, isPhoneSheet, PRINT_OPTIONS };

@@ -20,6 +20,8 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
     for (let i = 0; i < 150; i++) { if (await js(code)) return; await delay(200); }
     throw new Error('Timed out waiting for ' + code);
   };
+  await js('localStorage.removeItem("photobooth_mirror_photos")');
+  await mainWindow.loadURL('ponds://app/');
   const previousCount = store.data.sessions.length;
   const persist = store.persist.bind(store);
   let failSave = true;
@@ -96,21 +98,27 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
   await waitFor('!!document.querySelector("details summary")');
   await waitFor('document.body.textContent.includes("test-upload-template.png")');
   await js('document.querySelector("details summary").click(); Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("Reset to default template")).click()');
-  await waitFor('document.body.textContent.includes("Skitto frames")');
+  await waitFor('document.body.textContent.includes("We For Us frames")');
   await mainWindow.loadURL('ponds://app/');
-  await waitFor('document.body.textContent.includes("Skitto frames")');
+  await waitFor('document.body.textContent.includes("We For Us frames")');
   assert.equal(await js('document.querySelector("input[value=auto]").checked'), true);
   await waitFor('Array.from(document.querySelectorAll("button")).some(button => button.textContent.includes("START NOW"))');
+  await js('document.querySelector("details summary").click(); document.querySelector("input[type=checkbox]").click()');
+  await mainWindow.loadURL('ponds://app/');
+  await waitFor('document.querySelector("input[type=checkbox]")?.checked');
+  await waitFor('Array.from(document.querySelectorAll("button")).some(button => !button.disabled && button.textContent.includes("START NOW"))');
   await js('document.querySelector("details summary").click(); document.querySelector("input[value=manual]").click(); Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("START NOW")).click()');
   await waitFor('document.body.textContent.includes("CHOOSE YOUR FRAME")');
-  assert.deepEqual(await js('Array.from(document.querySelectorAll("main button")).map(button => button.textContent.trim())'), ['? Back', 'Skitto Yellow', 'Skitto Purple']);
+  assert.deepEqual(await js('Array.from(document.querySelectorAll("main button")).map(button => button.textContent.trim())'), ['← Back', '2R · Three-photo strip', '4R · Single portrait']);
   assert.equal(await js('!!document.querySelector("video")'), false);
-  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent === "? Back").click()');
+  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent === "← Back").click()');
   await waitFor('!!document.querySelector("details summary")');
   await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("START NOW")).click()');
   await waitFor('document.body.textContent.includes("CHOOSE YOUR FRAME")');
-  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent === "Skitto Yellow").click()');
+  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.startsWith("2R")).click()');
   await waitFor('!!document.querySelector("video") && document.querySelector("video").readyState >= 2');
+  assert.equal(await js('getComputedStyle(document.querySelector("video")).transform'), 'matrix(-1, 0, 0, 1, 0, 0)');
+  await js(`window.__captureTransforms = []; const originalDrawImage = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) { if (source instanceof HTMLVideoElement) window.__captureTransforms.push([this.getTransform().a, this.getTransform().e, source.videoWidth]); return originalDrawImage.call(this, source, ...args); }; true;`);
   await delay(4000);
   assert.equal(await js('document.body.textContent.includes("PHOTO 1 OF 3")'), true);
   for (let photo = 1; photo <= 3; photo++) {
@@ -121,14 +129,15 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
     await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.trim() === "Use photo").click()');
   }
   await waitFor('document.body.textContent.includes("PHOTO STRIP READY!")');
-  const yellow = await js(`(() => {
-    const image = document.querySelector('img[alt="Your photo strip"]');
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    context.drawImage(image, 0, 0);
-    return Array.from(context.getImageData(5, 5, 1, 1).data).slice(0, 3);
+  const transforms = await js('window.__captureTransforms');
+  assert.equal(transforms.length, 3);
+  assert.ok(transforms.every(([scaleX, translationX, videoWidth]) => scaleX === -1 && translationX === videoWidth));
+  const result = await js(`(async () => {
+    const image = document.querySelector('img[alt="Your two 2R photo strips"]');
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight, document.querySelectorAll('#photo-strip-print img').length];
   })()`);
-  assert.ok(yellow[0] > 220 && yellow[1] > 180 && yellow[2] < 90, 'Yellow frame must be used in the exported strip');
+  assert.deepEqual(result, [1200, 1800, 1], 'Both strips must print together on one 4R sheet');
   await mainWindow.loadURL('ponds://app/admin');
   await waitFor('!!document.querySelector("input[type=password]")');
   const apiCheck = await js(`(async () => {
@@ -138,6 +147,6 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
     return Array.isArray(rows) && rows.length > 0;
   })()`);
   assert.equal(apiCheck, true);
-  console.log('PASS: frame picker, yellow export, upload/save/reload/custom export/reset template, capture modes, unmirrored photos, save retry, two-copy 4R print, local admin API');
+  console.log('PASS: frame picker, two-strip sheet export, upload/save/reload/custom export/reset template, capture modes, mirrored and unmirrored photos, save retry, two-copy 4R print, local admin API');
   clearTimeout(deadline); app.exit(0);
 })().catch(error => { console.error(error); clearTimeout(deadline); app.exit(1); });

@@ -4,11 +4,11 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 (async () => {
   const root = path.resolve(__dirname, '..');
-  const stage = await fs.mkdtemp(path.join(os.tmpdir(), 'skitto-package-'));
+  const stage = await fs.mkdtemp(path.join(os.tmpdir(), 'we-for-us-package-'));
   try {
     const source = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
     const fixed = process.env.VITE_FIXED_BUILD === 'true';
-    const filename = fixed ? `Skitto-Photo-Booth-${source.version}-Fixed-4R-Windows.exe` : `Skitto-Photo-Booth-${source.version}-Windows.exe`;
+    const filename = fixed ? `We-For-Us-${source.version}-Fixed-4R-Windows.exe` : `We-For-Us-${source.version}-Windows.exe`;
     const output = path.join(root, 'release', `v${source.version}${fixed ? '-fixed-4r' : ''}`);
     const config = { ...source.build, win: { ...source.build.win, artifactName: filename, icon: path.join(root, source.build.win.icon) }, electronVersion: source.devDependencies.electron, directories: { app: '.', output } };
     const configFile = path.join(stage, 'builder.json');
