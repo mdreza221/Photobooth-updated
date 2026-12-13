@@ -6,8 +6,12 @@ function isFixedSheet({ width, height }) {
   return (width === 1280 && height === 1875) || (width === 1290 && height === 1890);
 }
 
-function isEventSheet({ width, height }) {
-  return width === 1200 && height === 1800;
+function isExtendedStripSheet({ width, height }) {
+  return width === 1200 && height === 1890;
+}
+
+function isEventSheet(size) {
+  return isExtendedStripSheet(size) || (size.width === 1200 && size.height === 1800);
 }
 
 function isPhoneSheet(size) {
@@ -32,7 +36,7 @@ async function createStripWindow(parent, image) {
   const portraitSheet = isEventSheet(size);
   const fullSheet = !portraitSheet && size.width / size.height > 0.5;
   const paperWidth = fullSheet ? '6.3in' : '4in';
-  const paperHeight = fullSheet ? '4.3in' : '6in';
+  const paperHeight = fullSheet ? '4.3in' : isExtendedStripSheet(size) ? '6.3in' : '6in';
   const window = new BrowserWindow({
     show: false, parent, width: 1200, height: 1800, title: 'Print Photo',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -40,7 +44,7 @@ async function createStripWindow(parent, image) {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Photo Strip</title>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-    <style>@page{size:${paperWidth} ${paperHeight};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:${paperWidth};height:${paperHeight};background:white;overflow:hidden}body{display:flex;position:relative}img{display:block;flex:0 0 2in;width:2in;height:6in;object-fit:contain;transform:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}img.portrait-sheet{flex-basis:4in;width:4in}img.full-sheet{position:absolute;left:50%;top:50%;width:4.3in;height:6.3in;object-fit:fill;transform:translate(-50%,-50%) rotate(90deg)}</style>
+    <style>@page{size:${paperWidth} ${paperHeight};margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;width:${paperWidth};height:${paperHeight};background:white;overflow:hidden}body{display:flex;position:relative}img{display:block;flex:0 0 2in;width:2in;height:6in;object-fit:contain;transform:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}img.portrait-sheet{flex-basis:4in;width:4in;height:${paperHeight}}img.full-sheet{position:absolute;left:50%;top:50%;width:4.3in;height:6.3in;object-fit:fill;transform:translate(-50%,-50%) rotate(90deg)}</style>
     </head><body><img class="${fullSheet ? 'full-sheet' : portraitSheet ? 'portrait-sheet' : ''}" src="${image}" alt="Photo strip, copy 1">${fullSheet || portraitSheet ? '' : `<img src="${image}" alt="Photo strip, copy 2">`}</body></html>`;
   try {
     await window.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
@@ -51,9 +55,13 @@ async function createStripWindow(parent, image) {
 
 async function printStrip(parent, image, options = {}) {
   const window = await createStripWindow(parent, image);
+  const size = nativeImage.createFromDataURL(image).getSize();
+  const sheetOptions = isFixedSheet(size)
+    ? { landscape: true, pageSize: { width: 109220, height: 160020 } }
+    : isExtendedStripSheet(size) ? { pageSize: { width: 101600, height: 160020 } } : {};
   try {
     return await new Promise((resolve, reject) => {
-      window.webContents.print({ ...PRINT_OPTIONS, ...(isFixedSheet(nativeImage.createFromDataURL(image).getSize()) ? { landscape: true, pageSize: { width: 109220, height: 160020 } } : {}), ...options }, (success, reason) => {
+      window.webContents.print({ ...PRINT_OPTIONS, ...sheetOptions, ...options }, (success, reason) => {
         if (success) resolve({ printed: true });
         else if (/cancel/i.test(reason || '')) resolve({ printed: false });
         else reject(new Error(reason || 'Unable to print. Check that a printer is connected.'));
@@ -77,7 +85,14 @@ try {
     }
     $document.DefaultPageSettings = $document.PrinterSettings.DefaultPageSettings
     $document.DocumentName = 'We For Us'
-    if ($image.Width -eq 1200 -and $image.Height -eq 1800) {
+    if ($image.Width -eq 1200 -and $image.Height -eq 1890) {
+        $photoPaper = $document.PrinterSettings.PaperSizes | Where-Object {
+            ($_.Width -eq 400 -and $_.Height -eq 630) -or ($_.Width -eq 630 -and $_.Height -eq 400)
+        } | Select-Object -First 1
+        if (!$photoPaper) { $photoPaper = [Drawing.Printing.PaperSize]::new('4 x 6.3 in', 400, 630) }
+        $document.DefaultPageSettings.PaperSize = $photoPaper
+        $document.DefaultPageSettings.Landscape = ($photoPaper.Width -gt $photoPaper.Height)
+    } elseif ($image.Width -eq 1200 -and $image.Height -eq 1800) {
         $photoPaper = $document.PrinterSettings.PaperSizes | Where-Object {
             ($_.Width -eq 400 -and $_.Height -eq 600) -or ($_.Width -eq 600 -and $_.Height -eq 400)
         } | Select-Object -First 1

@@ -3,9 +3,9 @@
 
 ## Offline Android app
 
-Install `release/We-For-Us-1.0.21-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes the We For Us 2R strip and 4R portrait layouts, with Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
+Install `release/We-For-Us-1.0.22-Android.apk` on an Android 10 or later device with an up-to-date Android System WebView, then grant camera access. The APK is debug-signed for sideloading and includes the We For Us 2R strip and 4R portrait layouts, with Manual mode retakes. Enable Android Auto-rotate to use the booth in portrait or landscape.
 
-The app saves the original photos and the finished 4 × 6-inch sheet to `Pictures/We For Us`.
+The app saves the original photos and the finished print sheet to `Pictures/We For Us`.
 
 ### Print from the phone through Windows
 
@@ -15,7 +15,7 @@ The app saves the original photos and the finished 4 × 6-inch sheet to `Picture
 
 If Wi-Fi blocks discovery, enter the manual address shown under the Windows pairing code.
 
-The sheet and pairing code are sent over the local network. Successful submission means Windows queued the job. Phone jobs use the selected printer's Windows Printing preferences. Use 4 × 6-inch photo paper. The 2R layout fits two strips on the sheet, one on each half. The **Android print** button remains available for a printer configured directly on the phone.
+The sheet and pairing code are sent over the local network. Successful submission means Windows queued the job. Phone jobs use the selected printer's Windows Printing preferences. Use 6.3 × 4-inch borderless paper for the 2R layout, with one strip on each half. The 4R portrait uses 4 × 6-inch paper. The **Android print** button remains available for a printer configured directly on the phone.
 
 To rebuild on Windows with Node.js, a JDK, Android SDK platform 35, and build-tools 35.0.0 installed, run:
 
@@ -25,7 +25,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File android/package.ps1 -Sdk
 
 ## Offline Windows app
 
-Run `release/We-For-Us-1.0.21-Windows.exe`. This is a portable Windows x64 app;
+Run `release/We-For-Us-1.0.22-Windows.exe`. This is a portable Windows x64 app;
 no installation, server, Python, database, or internet connection is needed.
 Windows must allow camera access for desktop apps.
 
@@ -59,7 +59,7 @@ npm.cmd install
 npm.cmd run desktop:package
 ```
 
-Output: `release/We-For-Us-1.0.21-Windows.exe`.
+Output: `release/We-For-Us-1.0.22-Windows.exe`.
 Run `npm.cmd run test:desktop` for file persistence tests and
 `npm.cmd run test:desktop:smoke` for offline UI and simulated-camera tests.
 The latter stores test captures separately in `.desktop-test-data`.

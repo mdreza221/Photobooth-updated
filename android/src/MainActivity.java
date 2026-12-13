@@ -417,8 +417,14 @@ public final class MainActivity extends Activity {
     private void printOnAndroid(byte[] image) {
                 try {
                     PrintManager manager = getSystemService(PrintManager.class);
+                    BitmapFactory.Options imageSize = new BitmapFactory.Options();
+                    imageSize.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(image, 0, image.length, imageSize);
+                    PrintAttributes.MediaSize paper = imageSize.outWidth == 1200 && imageSize.outHeight == 1890
+                            ? new PrintAttributes.MediaSize("WE_FOR_US_2R_SHEET", "4 × 6.3 in", 4000, 6300)
+                            : new PrintAttributes.MediaSize("WE_FOR_US_4R", "4 × 6 in", 4000, 6000);
                     PrintAttributes attributes = new PrintAttributes.Builder()
-                            .setMediaSize(new PrintAttributes.MediaSize("WE_FOR_US_4R", "4 × 6 in", 4000, 6000))
+                            .setMediaSize(paper)
                             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                             .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
                             .build();

@@ -137,7 +137,27 @@ const deadline = setTimeout(() => { console.error('Smoke test timeout'); app.exi
     await image.decode();
     return [image.naturalWidth, image.naturalHeight, document.querySelectorAll('#photo-strip-print img').length];
   })()`);
-  assert.deepEqual(result, [1200, 1800, 1], 'Both strips must print together on one 4R sheet');
+  assert.deepEqual(result, [1200, 1890, 1], 'Both strips must print together on a 4 x 6.3-inch sheet');
+  const stripPrint = new Promise((resolve, reject) => {
+    app.once('browser-window-created', (_event, window) => {
+      window.webContents.print = (options, callback) => {
+        window.webContents.executeJavaScript('({ images: document.images.length, height: getComputedStyle(document.images[0]).height })')
+          .then(layout => {
+            callback(true);
+            resolve({ options, layout });
+          }, error => {
+            callback(false, error.message);
+            reject(error);
+          });
+      };
+    });
+  });
+  await js('Array.from(document.querySelectorAll("button")).find(button => button.textContent.includes("Print Photo")).click()');
+  const { options, layout } = await stripPrint;
+  assert.deepEqual(options.pageSize, { width: 101600, height: 160020 });
+  assert.equal(layout.images, 1);
+  assert.ok(Math.abs(parseFloat(layout.height) - 6.3 * 96) < 0.1);
+
   await mainWindow.loadURL('ponds://app/admin');
   await waitFor('!!document.querySelector("input[type=password]")');
   const apiCheck = await js(`(async () => {

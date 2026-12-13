@@ -15,6 +15,7 @@ import { loadBoothTemplate, saveBoothTemplate, validateTemplate, type BoothTempl
 // ─── Global CSS Animations ────────────────────────────────────────────────────
 
 const FIXED_BUILD = import.meta.env.VITE_FIXED_BUILD === "true";
+const TWO_STRIP_HEIGHT = 1890;
 const EVENT_ARTWORK = "/templates/we-for-us-4r.png";
 const EVENT_NAVY = "#131d48";
 const EVENT_CYAN = "#2da8d3";
@@ -300,7 +301,8 @@ function makeDefaultTemplate(name = EVENT_FRAMES[0].name, artwork = EVENT_FRAMES
 async function buildStrip(photos: string[], template: BoothTemplate): Promise<string> {
   const canvas = document.createElement("canvas");
   canvas.width = FIXED_BUILD ? 1280 : (template.width ?? 600);
-  canvas.height = FIXED_BUILD ? 1875 : 1800;
+  const isTwoStripSheet = template === EVENT_FRAMES[0];
+  canvas.height = FIXED_BUILD ? 1875 : isTwoStripSheet ? TWO_STRIP_HEIGHT : 1800;
   const ctx = canvas.getContext("2d")!;
   const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
     const image = new Image();
@@ -315,7 +317,14 @@ async function buildStrip(photos: string[], template: BoothTemplate): Promise<st
   ]);
   const artworkWidth = FIXED_BUILD ? artwork.naturalWidth : canvas.width;
   const artworkHeight = FIXED_BUILD ? artwork.naturalHeight : canvas.height;
-  ctx.scale(canvas.width / artworkWidth, canvas.height / artworkHeight);
+  if (isTwoStripSheet && !FIXED_BUILD) {
+    // Extend the navy paper around the artwork while preserving photo proportions.
+    ctx.fillStyle = EVENT_NAVY;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(0, (canvas.height - artworkHeight) / 2);
+  } else {
+    ctx.scale(canvas.width / artworkWidth, canvas.height / artworkHeight);
+  }
   ctx.drawImage(artwork, 0, 0, artworkWidth, artworkHeight);
   frame.windows.forEach((opening, index) => {
     const image = images[index % images.length];
@@ -925,6 +934,7 @@ function ResultScreen({
 }: {
   stripUrl: string; userName: string; isPortrait: boolean; isPrintSheet: boolean; onDownload: () => void; onNext: () => void;
 }) {
+  const isTwoStripSheet = !FIXED_BUILD && isPrintSheet && !isPortrait;
   const [printing, setPrinting] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
   const handlePrint = async () => {
@@ -996,7 +1006,7 @@ function ResultScreen({
             <Printer size={17} /> {printing ? "Opening printer..." : "Print Photo"}
           </button>
           <p className="text-white/75 text-xs text-center">
-            {isPortrait ? "One portrait on a 4 × 6-inch sheet." : FIXED_BUILD ? "One yellow strip and one purple strip on a 6.3 × 4.3-inch sheet. Cut down the middle." : "Two 2 × 6-inch strips on one 4 × 6-inch sheet. Cut down the middle."}
+            {isPortrait ? "One portrait on a 4 × 6-inch sheet." : FIXED_BUILD ? "One yellow strip and one purple strip on a 6.3 × 4.3-inch sheet. Cut down the middle." : isTwoStripSheet ? "Two 2 × 6.3-inch strips on one 4 × 6.3-inch sheet. Cut down the middle." : "Two 2 × 6-inch strips on one 4 × 6-inch sheet. Cut down the middle."}
           </p>
 
           {printError && <p role="alert" className="text-white text-sm">{printError}</p>}
@@ -1009,7 +1019,10 @@ function ResultScreen({
           </button>
         </div>
       </div>
-      {createPortal(<div id="photo-strip-print"><img className={FIXED_BUILD ? "full-sheet" : isPrintSheet ? "event-sheet" : undefined} src={stripUrl} alt="Printable photo strip, copy 1" />{!FIXED_BUILD && !isPrintSheet && <img src={stripUrl} alt="Printable photo strip, copy 2" />}</div>, document.body)}
+      {createPortal(<div id="photo-strip-print">{isTwoStripSheet && <style>{`@media print {
+        @page { size: 4in 6.3in; margin: 0; }
+        body > #photo-strip-print, #photo-strip-print img.event-sheet { height: 6.3in; }
+      }`}</style>}<img className={FIXED_BUILD ? "full-sheet" : isPrintSheet ? "event-sheet" : undefined} src={stripUrl} alt="Printable photo strip, copy 1" />{!FIXED_BUILD && !isPrintSheet && <img src={stripUrl} alt="Printable photo strip, copy 2" />}</div>, document.body)}
     </div>
   );
 }
